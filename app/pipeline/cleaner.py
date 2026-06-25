@@ -1,3 +1,4 @@
+import itertools
 from datetime import datetime
 
 import pandas as pd
@@ -31,17 +32,17 @@ def clean_csv(df: pd.DataFrame) -> pd.DataFrame:
 
     df["notes"] = df.get("notes", pd.Series("", index=df.index)).fillna("")
 
-    df = df.drop_duplicates()
+    _counter = itertools.count(1)
 
-    # stable counter via closure — avoids the mutable-list hack
-    _n = {"i": 0}
-
-    def _fill_txn_id(x):
+    def _fill_txn_id(x: str) -> str:
         if not str(x).strip() or str(x).strip().lower() == "nan":
-            _n["i"] += 1
-            return f"GEN-{_n['i']:04d}"
+            return f"GEN-{next(_counter):04d}"
         return x
 
     df["txn_id"] = df["txn_id"].apply(_fill_txn_id)
+
+    # Deduplicate on txn_id — keep first occurrence when there's a genuine ID.
+    # Doing this after generating IDs ensures that distinct rows with blank IDs (now with unique GEN-xxxx keys) are not discarded.
+    df = df.drop_duplicates(subset=["txn_id"], keep="first")
 
     return df.reset_index(drop=True)

@@ -1,6 +1,7 @@
 import pandas as pd
 
-# Brands that only operate domestically — a USD charge from these is suspicious
+# INR-only merchants — a USD charge from any of these is a likely fraud signal.
+# Amazon is intentionally excluded: it operates internationally so USD charges are valid.
 DOMESTIC_MERCHANTS = frozenset(
     {
         "swiggy",
@@ -13,7 +14,6 @@ DOMESTIC_MERCHANTS = frozenset(
         "hdfc atm",
         "bookmyshow",
         "flipkart",
-        "amazon",
     }
 )
 
@@ -21,22 +21,31 @@ DOMESTIC_MERCHANTS = frozenset(
 def detect_anomalies(df: pd.DataFrame) -> pd.DataFrame:
     df = df.copy()
     df["is_anomaly"] = False
-    df["anomaly_reason"] = None
+    df["anomaly_reason"] = ""
 
-    medians = df.groupby("account_id")["amount"].median()
+    # Rule 1: flag amounts that exceed 3x the account-level median spend.
+    # Compute per-account medians once, then broadcast via map — avoids iterrows.
+    acct_medians = df.groupby("account_id")["amount"].transform("median")
+    high_spend_mask = (acct_medians > 0) & (df["amount"] > 3 * acct_medians)
+    df.loc[high_spend_mask, "anomaly_reason"] = (
+        "amount "
+        + df.loc[high_spend_mask, "amount"].map("{:.2f}".format)
+        + " is >3x account median ("
+        + acct_medians[high_spend_mask].map("{:.2f}".format)
+        + ")"
+    )
 
-    for idx, row in df.iterrows():
-        reasons = []
+    # Rule 2: domestic-only merchant billed in USD.
+    usd_domestic_mask = (df["currency"] == "USD") & (
+        df["merchant"].str.lower().str.strip().isin(DOMESTIC_MERCHANTS)
+    )
+    existing = df.loc[usd_domestic_mask, "anomaly_reason"]
+    df.loc[usd_domestic_mask, "anomaly_reason"] = existing.where(
+        existing == "", existing + "; "
+    ) + "USD charge on a domestic-only merchant"
 
-        acct_median = medians.get(row["account_id"], 0)
-        if acct_median and row["amount"] > 3 * acct_median:
-            reasons.append(f"amount {row['amount']:.2f} is >3x account median ({acct_median:.2f})")
-
-        if row["currency"] == "USD" and row["merchant"].lower().strip() in DOMESTIC_MERCHANTS:
-            reasons.append("USD charge on a domestic-only merchant")
-
-        if reasons:
-            df.at[idx, "is_anomaly"] = True
-            df.at[idx, "anomaly_reason"] = "; ".join(reasons)
+    df["is_anomaly"] = high_spend_mask | usd_domestic_mask
+    # Store None for clean rows so the DB column stays nullable
+    df["anomaly_reason"] = df["anomaly_reason"].replace("", None)
 
     return df
