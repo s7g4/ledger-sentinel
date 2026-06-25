@@ -19,9 +19,7 @@ def clean_csv(df: pd.DataFrame) -> pd.DataFrame:
 
     df["date"] = df["date"].apply(_parse_date)
 
-    df["amount"] = (
-        df["amount"].astype(str).str.lstrip("$").str.strip()
-    )
+    df["amount"] = df["amount"].astype(str).str.lstrip("$").str.strip()
     df["amount"] = pd.to_numeric(df["amount"], errors="coerce")
     df = df.dropna(subset=["amount"])
 
@@ -29,10 +27,7 @@ def clean_csv(df: pd.DataFrame) -> pd.DataFrame:
     df["currency"] = df["currency"].str.upper().str.strip()
     df["merchant"] = df["merchant"].str.strip()
 
-    df["category"] = (
-        df["category"].fillna("").str.strip()
-        .replace("", "Uncategorised")
-    )
+    df["category"] = df["category"].fillna("").str.strip().replace("", "Uncategorised")
 
     df["notes"] = df.get("notes", pd.Series("", index=df.index)).fillna("")
 
@@ -40,6 +35,7 @@ def clean_csv(df: pd.DataFrame) -> pd.DataFrame:
 
     # stable counter via closure — avoids the mutable-list hack
     _n = {"i": 0}
+
     def _fill_txn_id(x):
         if not str(x).strip() or str(x).strip().lower() == "nan":
             _n["i"] += 1

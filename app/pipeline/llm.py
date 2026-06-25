@@ -1,18 +1,25 @@
-import logging
-import os
+import json
 
 import google.generativeai as genai
-import json
+import structlog
 from tenacity import retry, stop_after_attempt, wait_exponential
 
-logger = logging.getLogger(__name__)
+from app.core.config import settings
 
-genai.configure(api_key=os.environ["GEMINI_API_KEY"])
+logger = structlog.get_logger()
+
+genai.configure(api_key=settings.GEMINI_API_KEY)
 _model = genai.GenerativeModel("gemini-1.5-flash")
 
 VALID_CATEGORIES = [
-    "Food", "Shopping", "Travel", "Transport",
-    "Utilities", "Cash Withdrawal", "Entertainment", "Other",
+    "Food",
+    "Shopping",
+    "Travel",
+    "Transport",
+    "Utilities",
+    "Cash Withdrawal",
+    "Entertainment",
+    "Other",
 ]
 
 _CLASSIFY_PROMPT = """\
@@ -38,9 +45,7 @@ def _parse_llm_json(text: str) -> dict:
     text = text.strip()
     if text.startswith("```"):
         lines = text.splitlines()
-        text = "\n".join(
-            l for l in lines if not l.strip().startswith("```")
-        ).strip()
+        text = "\n".join(line for line in lines if not line.strip().startswith("```")).strip()
     return json.loads(text)
 
 

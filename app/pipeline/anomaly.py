@@ -1,11 +1,21 @@
 import pandas as pd
 
 # Brands that only operate domestically — a USD charge from these is suspicious
-DOMESTIC_MERCHANTS = frozenset({
-    "swiggy", "ola", "irctc", "zomato", "bigbasket",
-    "blinkit", "jio recharge", "hdfc atm", "bookmyshow",
-    "flipkart", "amazon",
-})
+DOMESTIC_MERCHANTS = frozenset(
+    {
+        "swiggy",
+        "ola",
+        "irctc",
+        "zomato",
+        "bigbasket",
+        "blinkit",
+        "jio recharge",
+        "hdfc atm",
+        "bookmyshow",
+        "flipkart",
+        "amazon",
+    }
+)
 
 
 def detect_anomalies(df: pd.DataFrame) -> pd.DataFrame:
@@ -20,9 +30,7 @@ def detect_anomalies(df: pd.DataFrame) -> pd.DataFrame:
 
         acct_median = medians.get(row["account_id"], 0)
         if acct_median and row["amount"] > 3 * acct_median:
-            reasons.append(
-                f"amount {row['amount']:.2f} is >3x account median ({acct_median:.2f})"
-            )
+            reasons.append(f"amount {row['amount']:.2f} is >3x account median ({acct_median:.2f})")
 
         if row["currency"] == "USD" and row["merchant"].lower().strip() in DOMESTIC_MERCHANTS:
             reasons.append("USD charge on a domestic-only merchant")
