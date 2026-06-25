@@ -30,13 +30,11 @@ def test_upload_valid_csv(client, db_session, mock_celery_delay):
     assert "job_id" in data
     assert data["status"] == "pending"
 
-    # Verify db entry
     job = db_session.query(Job).filter(Job.id == data["job_id"]).first()
     assert job is not None
     assert job.filename == "test.csv"
     assert job.status == "pending"
 
-    # Verify Celery delay called
     mock_celery_delay.assert_called_once()
 
 
@@ -124,7 +122,6 @@ def test_get_results_completed(client, db_session):
 
 
 def test_list_jobs(client, db_session):
-    # Setup some test jobs
     j1 = Job(id="job1", filename="a.csv", status="completed")
     j2 = Job(id="job2", filename="b.csv", status="pending")
     db_session.add(j1)
@@ -133,11 +130,8 @@ def test_list_jobs(client, db_session):
 
     response = client.get("/jobs")
     assert response.status_code == 200
-    data = response.json()
-    assert len(data) >= 2
+    assert len(response.json()) >= 2
 
-    # Query with status filter
     response_filter = client.get("/jobs?status=pending")
     assert response_filter.status_code == 200
-    data_filter = response_filter.json()
-    assert all(job["status"] == "pending" for job in data_filter)
+    assert all(job["status"] == "pending" for job in response_filter.json())

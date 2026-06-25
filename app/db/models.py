@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 from sqlalchemy import JSON, Boolean, DateTime, Float, ForeignKey, Integer, String, Text
@@ -18,7 +18,7 @@ class Job(Base):
     status: Mapped[str] = mapped_column(String, nullable=False, default="pending")
     row_count_raw: Mapped[int | None] = mapped_column(Integer, nullable=True)
     row_count_clean: Mapped[int | None] = mapped_column(Integer, nullable=True)
-    created_at: Mapped[datetime] = mapped_column(DateTime, default=lambda: datetime.now(timezone.utc))
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=lambda: datetime.now(UTC))
     completed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
 
@@ -53,4 +53,3 @@ class JobSummary(Base):
     anomaly_count: Mapped[int | None] = mapped_column(Integer, nullable=True)
     narrative: Mapped[str | None] = mapped_column(Text, nullable=True)
     risk_level: Mapped[str | None] = mapped_column(String, nullable=True)
-

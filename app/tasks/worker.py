@@ -43,7 +43,9 @@ def process_csv_job(self, job_id: str, filepath: str):
             uncategorised = df[df["category"] == "Uncategorised"]
             for i in range(0, len(uncategorised), _CLASSIFY_BATCH_SIZE):
                 batch = uncategorised.iloc[i : i + _CLASSIFY_BATCH_SIZE]
-                txns = batch[["txn_id", "merchant", "amount", "currency", "notes"]].to_dict("records")
+                txns = batch[["txn_id", "merchant", "amount", "currency", "notes"]].to_dict(
+                    "records"
+                )
                 try:
                     results = classify_batch(txns)
                     for txn_id, cat in results.items():

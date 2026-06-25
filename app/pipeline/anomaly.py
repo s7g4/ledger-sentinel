@@ -40,9 +40,9 @@ def detect_anomalies(df: pd.DataFrame) -> pd.DataFrame:
         df["merchant"].str.lower().str.strip().isin(DOMESTIC_MERCHANTS)
     )
     existing = df.loc[usd_domestic_mask, "anomaly_reason"]
-    df.loc[usd_domestic_mask, "anomaly_reason"] = existing.where(
-        existing == "", existing + "; "
-    ) + "USD charge on a domestic-only merchant"
+    df.loc[usd_domestic_mask, "anomaly_reason"] = (
+        existing.where(existing == "", existing + "; ") + "USD charge on a domestic-only merchant"
+    )
 
     df["is_anomaly"] = high_spend_mask | usd_domestic_mask
     # Store None for clean rows so the DB column stays nullable

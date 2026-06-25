@@ -1,6 +1,6 @@
 # AI-Powered Financial Transaction Processing Pipeline
 
-[![CI](https://github.com/your-username/alemeno/actions/workflows/ci.yml/badge.svg)](https://github.com/your-username/alemeno/actions)
+[![CI](https://github.com/alemeno/transaction-pipeline/actions/workflows/ci.yml/badge.svg)](https://github.com/alemeno/transaction-pipeline/actions)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
 An asynchronous financial transaction processing backend that ingests raw CSV files, performs data cleaning, runs anomaly detection rules, classifies transactions using the Google Gemini LLM API, and generates detailed narrative summary reports.
@@ -43,16 +43,16 @@ flowchart TD
     API -- 4. Return Accept Response (202) --> C
     Redis -- 5. Fetch Job Task --> Worker
     Worker -- 6. Run Pipeline --> Worker
-    
+
     subgraph Processing Pipeline
         Clean[1. Data Cleaner]
         Anomaly[2. Anomaly Detection]
         Classify[3. LLM Batch Classification]
         Narrative[4. LLM Summary Generator]
-        
+
         Clean --> Anomaly --> Classify --> Narrative
     end
-    
+
     Worker -- Invoke Pipeline --> Processing Pipeline
     Classify -- Categorize Uncategorized --> Gemini
     Narrative -- Generate Narrative Summary --> Gemini
@@ -104,11 +104,11 @@ flowchart TD
 
 The application is configured using environment variables. You can copy `.env.example` to `.env` and fill in the values:
 
-| Variable | Description | Example |
-|----------|-------------|---------|
-| `DATABASE_URL` | PostgreSQL connection URL | `postgresql://postgres:postgres@db:5432/alemeno` |
-| `REDIS_URL` | Redis connection URL | `redis://redis:6379/0` |
-| `GEMINI_API_KEY` | Google Gemini API Key | `AIzaSy...` |
+| Variable         | Description               | Example                                          |
+| ---------------- | ------------------------- | ------------------------------------------------ |
+| `DATABASE_URL`   | PostgreSQL connection URL | `postgresql://username:password@db:5432/alemeno` |
+| `REDIS_URL`      | Redis connection URL      | `redis://redis:6379/0`                           |
+| `GEMINI_API_KEY` | Google Gemini API Key     | `AIzaSy...`                                      |
 
 > Get a Gemini API key from [Google AI Studio](https://aistudio.google.com/app/apikey).
 
@@ -123,22 +123,27 @@ The application is configured using environment variables. You can copy `.env.ex
 ### Getting Started
 
 1. **Clone the repository** and navigate to the project directory:
+
    ```bash
    git clone <repository_url>
    cd Alemeno
    ```
 
 2. **Configure your environment**:
+
    ```bash
    cp .env.example .env
    # Add your real GEMINI_API_KEY to the .env file
    ```
 
 3. **Start all services**:
+
    ```bash
    make run
    ```
+
    Or if you don't have `make` installed:
+
    ```bash
    docker compose up --build
    ```
@@ -152,7 +157,7 @@ The application is configured using environment variables. You can copy `.env.ex
 
 ## API Endpoints Quick Reference
 
-See [API Documentation](file:///home/s7g4/Projects/Alemeno/docs/API.md) for full request/response schemas.
+See [API Documentation](docs/API.md) for full request/response schemas.
 
 - `POST /jobs/upload` - Upload raw CSV
 - `GET /jobs/{job_id}/status` - Check ingestion status
@@ -167,7 +172,9 @@ See [API Documentation](file:///home/s7g4/Projects/Alemeno/docs/API.md) for full
 Locally run formatting checks, type validation, and the test suite:
 
 ### Local Prerequisites
+
 Create a local Python virtual environment and install dependencies:
+
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
@@ -175,6 +182,7 @@ pip install -r requirements.txt -r requirements-dev.txt
 ```
 
 ### Run Tests
+
 ```bash
 make test          # Runs Pytest
 make lint          # Checks for linting errors using Ruff

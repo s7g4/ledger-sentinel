@@ -14,6 +14,7 @@ build/
 
 # Uploads / temp
 /tmp/
+/uploads/
 
 # IDE
 .vscode/
