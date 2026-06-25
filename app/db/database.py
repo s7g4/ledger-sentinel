@@ -1,10 +1,11 @@
-import os
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
-from app.models import Base
+
+from app.core.config import settings
+from app.db.models import Base  # noqa: F401
 
 engine = create_engine(
-    os.environ["DATABASE_URL"],
-    pool_pre_ping=True,  # drops stale connections before use
+    settings.DATABASE_URL,
+    pool_pre_ping=True,
 )
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)

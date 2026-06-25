@@ -12,7 +12,7 @@ class Job(Base):
 
     id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
     filename = Column(String, nullable=False)
-    status = Column(String, nullable=False, default="pending")  # pending/processing/completed/failed
+    status = Column(String, nullable=False, default="pending")
     row_count_raw = Column(Integer)
     row_count_clean = Column(Integer)
     created_at = Column(DateTime, default=datetime.utcnow)
