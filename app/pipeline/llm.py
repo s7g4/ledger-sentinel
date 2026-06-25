@@ -1,6 +1,6 @@
 import json
+import logging
 
-import google.generativeai as genai
 import structlog
 from tenacity import retry, stop_after_attempt, wait_exponential
 
@@ -8,8 +8,21 @@ from app.core.config import settings
 
 logger = structlog.get_logger()
 
-genai.configure(api_key=settings.GEMINI_API_KEY)
-_model = genai.GenerativeModel("gemini-1.5-flash")
+# Lazy-initialised to avoid import-time side effects and to allow tests to
+# patch settings before the client is constructed.
+_model = None
+
+
+def _get_model():
+    global _model
+    if _model is None:
+        import google.generativeai as genai
+
+        genai.configure(api_key=settings.GEMINI_API_KEY)
+        _model = genai.GenerativeModel("gemini-1.5-flash")
+        logging.getLogger("google.generativeai").setLevel(logging.WARNING)
+    return _model
+
 
 VALID_CATEGORIES = [
     "Food",
@@ -46,7 +59,10 @@ def _parse_llm_json(text: str) -> dict:
     if text.startswith("```"):
         lines = text.splitlines()
         text = "\n".join(line for line in lines if not line.strip().startswith("```")).strip()
-    return json.loads(text)
+    res = json.loads(text)
+    if not isinstance(res, dict):
+        raise ValueError("LLM response did not parse as a JSON object")
+    return res
 
 
 @retry(stop=stop_after_attempt(3), wait=wait_exponential(min=2, max=10))
@@ -55,12 +71,12 @@ def classify_batch(transactions: list[dict]) -> dict:
         categories=", ".join(VALID_CATEGORIES),
         transactions=json.dumps(transactions, indent=2),
     )
-    resp = _model.generate_content(prompt)
+    resp = _get_model().generate_content(prompt)
     return _parse_llm_json(resp.text)
 
 
 @retry(stop=stop_after_attempt(3), wait=wait_exponential(min=2, max=10))
 def generate_narrative(summary_data: dict) -> dict:
     prompt = _NARRATIVE_PROMPT.format(data=json.dumps(summary_data, indent=2))
-    resp = _model.generate_content(prompt)
+    resp = _get_model().generate_content(prompt)
     return _parse_llm_json(resp.text)
