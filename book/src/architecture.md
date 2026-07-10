@@ -1,22 +1,77 @@
 # Architecture
 
+## System overview
+
+```mermaid
+flowchart TD
+    subgraph clientLayer ["Client Layer"]
+        C[Client / curl / Frontend]
+    end
+
+    subgraph apiLayer ["API Layer"]
+        API[FastAPI Application]
+    end
+
+    subgraph queueCache ["Queue & Cache"]
+        Redis[(Redis Broker)]
+    end
+
+    subgraph workerLayer ["Worker Layer"]
+        Worker[Celery Worker Processes]
+    end
+
+    subgraph database ["Database"]
+        DB[(PostgreSQL)]
+    end
+
+    subgraph externalServices ["External Services"]
+        Gemini[Google Gemini 1.5 Flash / Demo-Mode Fallback]
+    end
+
+    C -- 1. Upload CSV / Query --> API
+    API -- 2. Save Pending Job --> DB
+    API -- 3. Enqueue Job Task --> Redis
+    API -- 4. Return Accept Response (202) --> C
+    Redis -- 5. Fetch Job Task --> Worker
+    Worker -- 6. Run Pipeline --> Worker
+
+    subgraph pipeline ["Processing Pipeline"]
+        Clean[1. Data Cleaner]
+        Anomaly[2. Anomaly Detection]
+        Classify[3. Batch Classification]
+        Narrative[4. Narrative Generator]
+
+        Clean --> Anomaly --> Classify --> Narrative
+    end
+
+    Worker -- Invoke Pipeline --> pipeline
+    Classify -- Categorize Uncategorized --> Gemini
+    Narrative -- Generate Narrative Summary --> Gemini
+    Worker -- 7. Save Cleaned Txns & Summary --> DB
+    Worker -- 8. Update Job Status to Completed --> DB
+```
+
 ## Request flow
 
-```text
- Client                FastAPI              Redis              Celery Worker           PostgreSQL
-   |                      |                    |                      |                     |
-   |-- POST /jobs/upload->|                    |                      |                     |
-   |                      |-- save Job(pending) ------------------------------------------->|
-   |                      |-- enqueue task --->|                      |                     |
-   |<-- 202 { job_id } ---|                    |                      |                     |
-   |                      |                    |-- fetch task ------->|                     |
-   |                      |                    |                      |-- run pipeline       |
-   |                      |                    |                      |   (clean, detect,    |
-   |                      |                    |                      |    classify, narrate)|
-   |                      |                    |                      |-- save results ----->|
-   |                      |                    |                      |-- mark completed ---->|
-   |-- GET /jobs/{id}/results ------------------------------------------------------------->|
-   |<-- transactions, anomalies, summary --------------------------------------------------|
+```mermaid
+sequenceDiagram
+    participant Client
+    participant API as FastAPI
+    participant Redis
+    participant Worker as Celery Worker
+    participant DB as PostgreSQL
+
+    Client->>API: POST /jobs/upload
+    API->>DB: save Job (pending)
+    API->>Redis: enqueue task
+    API-->>Client: 202 Accepted { job_id }
+    Redis->>Worker: fetch task
+    Worker->>Worker: run pipeline (clean, detect, classify, narrate)
+    Worker->>DB: save results
+    Worker->>DB: mark job completed
+    Client->>API: GET /jobs/{id}/results
+    API->>DB: read results
+    API-->>Client: transactions, anomalies, summary
 ```
 
 The upload endpoint never blocks on processing: it writes a `pending` `Job`

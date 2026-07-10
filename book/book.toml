@@ -11,6 +11,7 @@ preferred-dark-theme = "navy"
 git-repository-url = "https://github.com/s7g4/ledger-sentinel"
 edit-url-template = "https://github.com/s7g4/ledger-sentinel/edit/main/book/{path}"
 site-url = "/ledger-sentinel/"
+additional-js = ["mermaid.min.js", "mermaid-init.js"]
 
 [output.html.fold]
 enable = true
@@ -18,3 +19,8 @@ level = 1
 
 [output.html.search]
 limit-results = 20
+
+[preprocessor]
+
+[preprocessor.mermaid]
+command = "mdbook-mermaid"

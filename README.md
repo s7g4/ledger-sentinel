@@ -8,7 +8,7 @@ An asynchronous financial transaction processing backend that ingests raw CSV fi
 
 Built with **FastAPI**, **Celery**, **Redis**, and **PostgreSQL**. Ships with a **zero-config demo mode**: the full pipeline runs end to end with no API key required.
 
-📖 **Full documentation:** [s7g4.github.io/ledger-sentinel](https://s7g4.github.io/ledger-sentinel/), or build it locally with `make book-serve` (source in [`book/`](book/src/SUMMARY.md)).
+**Full documentation:** [s7g4.github.io/ledger-sentinel](https://s7g4.github.io/ledger-sentinel/), or build it locally with `make book-serve` (source in [`book/`](book/src/SUMMARY.md)).
 
 ---
 
@@ -16,27 +16,27 @@ Built with **FastAPI**, **Celery**, **Redis**, and **PostgreSQL**. Ships with a 
 
 ```mermaid
 flowchart TD
-    subgraph Client Layer
+    subgraph clientLayer ["Client Layer"]
         C[Client / curl / Frontend]
     end
 
-    subgraph API Layer
+    subgraph apiLayer ["API Layer"]
         API[FastAPI Application]
     end
 
-    subgraph Queue & Cache
+    subgraph queueCache ["Queue & Cache"]
         Redis[(Redis Broker)]
     end
 
-    subgraph Worker Layer
+    subgraph workerLayer ["Worker Layer"]
         Worker[Celery Worker Processes]
     end
 
-    subgraph Database
+    subgraph database ["Database"]
         DB[(PostgreSQL)]
     end
 
-    subgraph External Services
+    subgraph externalServices ["External Services"]
         Gemini[Google Gemini 1.5 Flash / Demo-Mode Fallback]
     end
 
@@ -47,7 +47,7 @@ flowchart TD
     Redis -- 5. Fetch Job Task --> Worker
     Worker -- 6. Run Pipeline --> Worker
 
-    subgraph Processing Pipeline
+    subgraph pipeline ["Processing Pipeline"]
         Clean[1. Data Cleaner]
         Anomaly[2. Anomaly Detection]
         Classify[3. Batch Classification]
@@ -56,7 +56,7 @@ flowchart TD
         Clean --> Anomaly --> Classify --> Narrative
     end
 
-    Worker -- Invoke Pipeline --> Processing Pipeline
+    Worker -- Invoke Pipeline --> pipeline
     Classify -- Categorize Uncategorized --> Gemini
     Narrative -- Generate Narrative Summary --> Gemini
     Worker -- 7. Save Cleaned Txns & Summary --> DB
