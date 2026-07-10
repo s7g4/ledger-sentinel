@@ -4,11 +4,11 @@ services:
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: alemeno
+      POSTGRES_DB: ledger_sentinel
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d alemeno"]
+      test: ["CMD-SHELL", "pg_isready -U postgres -d ledger_sentinel"]
       interval: 5s
       timeout: 5s
       retries: 10
