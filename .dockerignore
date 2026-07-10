@@ -13,6 +13,9 @@ coverage.xml
 htmlcov/
 tests/
 docs/
+book/
+sample_data/
+scripts/
 *.md
 LICENSE
 Makefile

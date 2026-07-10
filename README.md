@@ -1,11 +1,14 @@
-# AI-Powered Financial Transaction Processing Pipeline
+# Ledger Sentinel
 
-[![CI](https://github.com/alemeno/transaction-pipeline/actions/workflows/ci.yml/badge.svg)](https://github.com/alemeno/transaction-pipeline/actions)
+[![CI](https://github.com/s7g4/ledger-sentinel/actions/workflows/ci.yml/badge.svg)](https://github.com/s7g4/ledger-sentinel/actions/workflows/ci.yml)
+[![Docs](https://github.com/s7g4/ledger-sentinel/actions/workflows/docs.yml/badge.svg)](https://s7g4.github.io/ledger-sentinel/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-An asynchronous financial transaction processing backend that ingests raw CSV files, performs data cleaning, runs anomaly detection rules, classifies transactions using the Google Gemini LLM API, and generates detailed narrative summary reports.
+An asynchronous financial transaction processing backend that ingests raw CSV files, performs data cleaning, runs anomaly detection rules, classifies transactions using the Google Gemini LLM API, and generates narrative summary reports.
 
-Built with **FastAPI**, **Celery**, **Redis**, and **PostgreSQL**.
+Built with **FastAPI**, **Celery**, **Redis**, and **PostgreSQL**. Ships with a **zero-config demo mode**: the full pipeline runs end to end with no API key required.
+
+📖 **Full documentation:** [s7g4.github.io/ledger-sentinel](https://s7g4.github.io/ledger-sentinel/), or build it locally with `make book-serve` (source in [`book/`](book/src/SUMMARY.md)).
 
 ---
 
@@ -34,7 +37,7 @@ flowchart TD
     end
 
     subgraph External Services
-        Gemini[Google Gemini 1.5 Flash]
+        Gemini[Google Gemini 1.5 Flash / Demo-Mode Fallback]
     end
 
     C -- 1. Upload CSV / Query --> API
@@ -47,8 +50,8 @@ flowchart TD
     subgraph Processing Pipeline
         Clean[1. Data Cleaner]
         Anomaly[2. Anomaly Detection]
-        Classify[3. LLM Batch Classification]
-        Narrative[4. LLM Summary Generator]
+        Classify[3. Batch Classification]
+        Narrative[4. Narrative Generator]
 
         Clean --> Anomaly --> Classify --> Narrative
     end
@@ -60,11 +63,14 @@ flowchart TD
     Worker -- 8. Update Job Status to Completed --> DB
 ```
 
+See [`book/src/architecture.md`](book/src/architecture.md) for a deeper walkthrough of each stage.
+
 ---
 
 ## Features
 
 - **Asynchronous Ingestion**: FastAPI accepts CSV uploads and enqueues tasks to Celery immediately to prevent HTTP timeouts.
+- **Zero-config demo mode**: no `GEMINI_API_KEY`? The pipeline automatically falls back to a deterministic, rule-based classifier and narrative generator, with no external API calls and no account needed. See [Demo Mode](book/src/demo_mode.md).
 - **Robust Data Cleaning**: Normalizes varying date formats (`DD-MM-YYYY`, `YYYY/MM/DD`, `YYYY-MM-DD`), cleans/strips symbols, and deduplicates transactions.
 - **Rules-Based Anomaly Detection**:
   - Flag transactions exceeding **3x the median** spend of the account.
@@ -74,6 +80,7 @@ flowchart TD
   - Narrative generation providing overall spend summaries and risk assessments.
 - **Dockerized Environment**: Fully containerized setup including FastAPI backend, Celery worker, Redis queue, PostgreSQL database, and Flower monitoring dashboard.
 - **Alembic Database Migrations**: Proper database schema version control.
+- **99% test coverage**: pipeline, worker, API, and error-handling paths are all covered. See [Testing](book/src/testing.md).
 - **Linter & Type Checking**: Integrated pre-commit hooks using Ruff and MyPy.
 
 ---
@@ -81,36 +88,38 @@ flowchart TD
 ## Directory Structure
 
 ```
-├── alembic/                # DB Migrations configuration & version files
+├── alembic/            # DB migrations configuration & version files
 ├── app/
-│   ├── api/                # API router & routes definitions
-│   ├── core/               # App configuration, custom exceptions, & logger setup
-│   ├── db/                 # DB connections & models (Job, Transaction, JobSummary)
-│   ├── pipeline/           # Cleaning, anomaly detection & Gemini LLM connectors
-│   ├── schemas/            # Pydantic schema validation models
-│   ├── tasks/              # Celery application & worker task definition
-│   └── main.py             # App startup & initialization
-├── docs/                   # Detailed API Documentation
-├── tests/                  # Pytest unit & integration test suites
-├── Dockerfile              # Docker image definition
-├── docker-compose.yml      # Multi-container service definition
-├── Makefile                # Task runner for development commands
-└── requirements.txt        # Production dependencies
+│   ├── api/            # API router & route definitions
+│   ├── core/           # App configuration, custom exceptions, & logger setup
+│   ├── db/             # DB connections & models (Job, Transaction, JobSummary)
+│   ├── pipeline/       # Cleaning, anomaly detection & classification/narrative connectors
+│   ├── schemas/        # Pydantic schema validation models
+│   ├── tasks/          # Celery application & worker task definition
+│   └── main.py         # App startup & initialization
+├── book/               # mdBook documentation site (architecture, demo mode, API reference, ...)
+├── sample_data/        # Sample CSV used by the demo script and docs
+├── scripts/            # run_demo.sh, the end-to-end demo runner
+├── tests/              # Pytest unit & integration test suites
+├── Dockerfile          # Docker image definition
+├── docker-compose.yml  # Multi-container service definition
+├── Makefile            # Task runner for development commands
+└── requirements.txt    # Production dependencies
 ```
 
 ---
 
 ## Configuration
 
-The application is configured using environment variables. You can copy `.env.example` to `.env` and fill in the values:
+The application is configured using environment variables. Copy `.env.example` to `.env` and fill in the values:
 
-| Variable         | Description               | Example                                          |
-| ---------------- | ------------------------- | ------------------------------------------------ |
-| `DATABASE_URL`   | PostgreSQL connection URL | `postgresql://username:password@db:5432/alemeno` |
-| `REDIS_URL`      | Redis connection URL      | `redis://redis:6379/0`                           |
-| `GEMINI_API_KEY` | Google Gemini API Key     | `AIzaSy...`                                      |
+| Variable         | Required | Description               | Example                                          |
+| ---------------- | -------- | ------------------------- | ------------------------------------------------ |
+| `DATABASE_URL`   | Yes      | PostgreSQL connection URL | `postgresql://postgres:postgres@db:5432/ledger_sentinel` |
+| `REDIS_URL`      | Yes      | Redis connection URL      | `redis://redis:6379/0`                           |
+| `GEMINI_API_KEY` | No       | Google Gemini API key. Omit to run in [demo mode](book/src/demo_mode.md). | `AIzaSy...` |
 
-> Get a Gemini API key from [Google AI Studio](https://aistudio.google.com/app/apikey).
+> Get a Gemini API key from [Google AI Studio](https://aistudio.google.com/app/apikey), or leave it blank to try the full pipeline with zero setup.
 
 ---
 
@@ -125,15 +134,15 @@ The application is configured using environment variables. You can copy `.env.ex
 1. **Clone the repository** and navigate to the project directory:
 
    ```bash
-   git clone <repository_url>
-   cd Alemeno
+   git clone https://github.com/s7g4/ledger-sentinel.git
+   cd ledger-sentinel
    ```
 
 2. **Configure your environment**:
 
    ```bash
    cp .env.example .env
-   # Add your real GEMINI_API_KEY to the .env file
+   # Optionally add a real GEMINI_API_KEY, or leave it blank for demo mode
    ```
 
 3. **Start all services**:
@@ -153,15 +162,23 @@ The application is configured using environment variables. You can copy `.env.ex
    - **Flower Celery Dashboard**: `http://localhost:5555`
    - **Interactive API Documentation (Swagger UI)**: `http://localhost:8000/docs`
 
+5. **Try the full pipeline in one command**:
+
+   ```bash
+   make demo
+   ```
+
+   This starts the stack (if not already running) and uploads the bundled [`sample_data/transactions_sample.csv`](sample_data/transactions_sample.csv), polling until the job completes and printing the full results. No API key required.
+
 ---
 
 ## API Endpoints Quick Reference
 
-See [API Documentation](docs/API.md) for full request/response schemas.
+See the [API Reference](book/src/api_reference.md) for full request/response schemas.
 
 - `POST /jobs/upload` - Upload raw CSV
 - `GET /jobs/{job_id}/status` - Check ingestion status
-- `GET /jobs/{job_id}/results` - Fetch processed transactions, anomalies, & LLM narrative
+- `GET /jobs/{job_id}/results` - Fetch processed transactions, anomalies, & narrative summary
 - `GET /jobs` - List all processed jobs
 - `GET /health` - Liveliness & readiness check
 
@@ -185,13 +202,24 @@ pip install -r requirements.txt -r requirements-dev.txt
 
 ```bash
 make test          # Runs Pytest
+make test-cov      # Runs Pytest with a coverage report
 make lint          # Checks for linting errors using Ruff
 make format-check  # Validates code style
 make type-check    # Runs MyPy static type analysis
 ```
 
+See [Testing](book/src/testing.md) for what each test file covers and why.
+
+---
+
+## Roadmap
+
+- One-click deploy templates for Render/Fly.io/Railway.
+- Integration tests that run against real Postgres/Redis containers in CI, in addition to the current SQLite-backed unit tests.
+- Pluggable classifier interface, so a non-Gemini model can be swapped in without touching `app/tasks/worker.py`.
+
 ---
 
 ## License
 
-This project is licensed under the MIT License - see the [LICENSE](file:///home/s7g4/Projects/Alemeno/LICENSE) file for details.
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.

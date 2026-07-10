@@ -1,0 +1,20 @@
+[book]
+title = "Ledger Sentinel"
+description = "An AI-powered financial transaction processing pipeline: CSV ingestion, rules-based anomaly detection, and LLM classification/narration."
+authors = ["s7g4"]
+src = "src"
+language = "en"
+
+[output.html]
+default-theme = "light"
+preferred-dark-theme = "navy"
+git-repository-url = "https://github.com/s7g4/ledger-sentinel"
+edit-url-template = "https://github.com/s7g4/ledger-sentinel/edit/main/book/{path}"
+site-url = "/ledger-sentinel/"
+
+[output.html.fold]
+enable = true
+level = 1
+
+[output.html.search]
+limit-results = 20

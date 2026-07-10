@@ -7,6 +7,16 @@ __pycache__/
 dist/
 build/
 *.egg
+.venv/
+test.db
+
+# Tool caches / coverage
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+coverage.xml
 
 # Env
 .env
@@ -30,3 +40,6 @@ Thumbs.db
 *.log
 celerybeat-schedule
 celerybeat.pid
+
+# mdBook build output
+/book/book/
