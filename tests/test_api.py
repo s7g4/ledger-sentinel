@@ -14,6 +14,46 @@ def test_health_check(client):
         assert data["redis"] is True
 
 
+def test_health_check_reports_degraded_when_redis_down(client):
+    with patch("redis.Redis.ping", side_effect=ConnectionError("refused")):
+        response = client.get("/health")
+        assert response.status_code == 200
+        data = response.json()
+        assert data["status"] == "degraded"
+        assert data["db"] is True
+        assert data["redis"] is False
+
+
+def test_health_check_reports_degraded_when_db_down(client):
+    with (
+        patch("redis.Redis.ping", return_value=True),
+        patch("app.api.routes.SessionLocal", side_effect=RuntimeError("db unreachable")),
+    ):
+        response = client.get("/health")
+        assert response.status_code == 200
+        data = response.json()
+        assert data["status"] == "degraded"
+        assert data["db"] is False
+        assert data["redis"] is True
+
+
+def test_get_results_not_found(client):
+    response = client.get("/jobs/non-existent-id/results")
+    assert response.status_code == 404
+
+
+def test_get_results_not_ready(client, db_session):
+    job = Job(id="pending-results-job", filename="test.csv", status="processing")
+    db_session.add(job)
+    db_session.commit()
+
+    response = client.get("/jobs/pending-results-job/results")
+    assert response.status_code == 200
+    data = response.json()
+    assert data["status"] == "processing"
+    assert data["message"] == "not ready yet"
+
+
 def test_upload_invalid_file_type(client):
     files = {"file": ("test.txt", io.BytesIO(b"dummy content"), "text/plain")}
     response = client.post("/jobs/upload", files=files)

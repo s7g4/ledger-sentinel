@@ -9,12 +9,7 @@ class AppException(Exception):  # noqa: N818
 
 
 async def app_exception_handler(request: Request, exc: Exception) -> JSONResponse:
-    if isinstance(exc, AppException):
-        return JSONResponse(
-            status_code=exc.status_code,
-            content={"error": exc.detail},
-        )
-    return JSONResponse(
-        status_code=500,
-        content={"error": "An unexpected error occurred."},
-    )
+    # FastAPI only dispatches to this handler for AppException (see its
+    # registration in main.py), so this narrowing always holds at runtime.
+    assert isinstance(exc, AppException)
+    return JSONResponse(status_code=exc.status_code, content={"error": exc.detail})
