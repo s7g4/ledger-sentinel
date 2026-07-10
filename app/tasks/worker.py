@@ -3,6 +3,7 @@ from datetime import UTC, datetime
 import pandas as pd
 import structlog
 
+from app.core.config import settings
 from app.db.database import SessionLocal
 from app.db.models import Job, JobSummary, Transaction
 from app.pipeline.anomaly import detect_anomalies
@@ -28,7 +29,9 @@ def process_csv_job(self, job_id: str, filepath: str):
             job.status = "processing"
             db.commit()
 
-            logger.info("job_started", job_id=job_id, filepath=filepath)
+            logger.info(
+                "job_started", job_id=job_id, filepath=filepath, demo_mode=settings.demo_mode
+            )
 
             df = pd.read_csv(filepath, dtype=str)
             job.row_count_raw = len(df)

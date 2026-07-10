@@ -35,6 +35,30 @@ VALID_CATEGORIES = [
     "Other",
 ]
 
+# Merchant keyword -> category, used by the demo-mode classifier below.
+# Plain keyword matching, not an LLM stand-in: it just needs to be
+# deterministic so the pipeline works without an API key.
+_DEMO_MERCHANT_CATEGORIES: dict[str, str] = {
+    "swiggy": "Food",
+    "zomato": "Food",
+    "bigbasket": "Food",
+    "blinkit": "Food",
+    "starbucks": "Food",
+    "flipkart": "Shopping",
+    "amazon": "Shopping",
+    "myntra": "Shopping",
+    "ola": "Transport",
+    "uber": "Transport",
+    "irctc": "Travel",
+    "makemytrip": "Travel",
+    "jio recharge": "Utilities",
+    "electricity board": "Utilities",
+    "hdfc atm": "Cash Withdrawal",
+    "atm withdrawal": "Cash Withdrawal",
+    "bookmyshow": "Entertainment",
+    "netflix": "Entertainment",
+}
+
 _CLASSIFY_PROMPT = """\
 You are a financial transaction classifier.
 Classify each transaction into exactly one of: {categories}.
@@ -65,8 +89,38 @@ def _parse_llm_json(text: str) -> dict:
     return res
 
 
+def _demo_classify_batch(transactions: list[dict]) -> dict:
+    result = {}
+    for txn in transactions:
+        merchant = str(txn.get("merchant", "")).strip().lower()
+        result[txn["txn_id"]] = _DEMO_MERCHANT_CATEGORIES.get(merchant, "Other")
+    return result
+
+
+def _demo_generate_narrative(summary_data: dict) -> dict:
+    anomaly_count = summary_data.get("anomaly_count", 0)
+    top_merchants = summary_data.get("top_merchants", [])
+    risk_level = "low" if anomaly_count == 0 else "medium" if anomaly_count <= 2 else "high"
+
+    merchants_str = ", ".join(top_merchants) if top_merchants else "no significant merchants"
+    narrative = (
+        f"[Demo mode] Spend of {summary_data.get('total_spend_inr', 0):.2f} INR and "
+        f"{summary_data.get('total_spend_usd', 0):.2f} USD was processed. "
+        f"Top merchants by spend: {merchants_str}. "
+        f"{anomaly_count} anomal{'y was' if anomaly_count == 1 else 'ies were'} flagged."
+    )
+    return {
+        "total_spend_inr": summary_data.get("total_spend_inr"),
+        "total_spend_usd": summary_data.get("total_spend_usd"),
+        "top_merchants": top_merchants,
+        "anomaly_count": anomaly_count,
+        "narrative": narrative,
+        "risk_level": risk_level,
+    }
+
+
 @retry(stop=stop_after_attempt(3), wait=wait_exponential(min=2, max=10))
-def classify_batch(transactions: list[dict]) -> dict:
+def _classify_batch_llm(transactions: list[dict]) -> dict:
     prompt = _CLASSIFY_PROMPT.format(
         categories=", ".join(VALID_CATEGORIES),
         transactions=json.dumps(transactions, indent=2),
@@ -76,7 +130,19 @@ def classify_batch(transactions: list[dict]) -> dict:
 
 
 @retry(stop=stop_after_attempt(3), wait=wait_exponential(min=2, max=10))
-def generate_narrative(summary_data: dict) -> dict:
+def _generate_narrative_llm(summary_data: dict) -> dict:
     prompt = _NARRATIVE_PROMPT.format(data=json.dumps(summary_data, indent=2))
     resp = _get_model().generate_content(prompt)
     return _parse_llm_json(resp.text)
+
+
+def classify_batch(transactions: list[dict]) -> dict:
+    if settings.demo_mode:
+        return _demo_classify_batch(transactions)
+    return _classify_batch_llm(transactions)
+
+
+def generate_narrative(summary_data: dict) -> dict:
+    if settings.demo_mode:
+        return _demo_generate_narrative(summary_data)
+    return _generate_narrative_llm(summary_data)
