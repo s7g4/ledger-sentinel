@@ -11,6 +11,8 @@ class Settings(BaseSettings):
     # full pipeline works with zero API keys.
     GEMINI_API_KEY: str | None = None
     UPLOAD_DIR: str = "./uploads"
+    MAX_UPLOAD_SIZE_MB: int = 25
+    LOG_LEVEL: str = "INFO"
 
     @property
     def demo_mode(self) -> bool:

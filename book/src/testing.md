@@ -25,10 +25,10 @@ All four also run in CI on every push and pull request (`.github/workflows/ci.ym
 | File | Covers |
 |---|---|
 | `tests/test_pipeline.py` | Cleaning, anomaly detection (including the empty-batch edge case), and both classification/narrative code paths: live Gemini (mocked) and demo mode. |
-| `tests/test_worker.py` | `process_csv_job` end to end: a full demo-mode run, missing-job and missing-file failure handling, and the classification/narrative failure fallbacks. |
-| `tests/test_api.py` | Every route, including health-check degraded states and not-found/not-ready branches. |
+| `tests/test_worker.py` | `process_csv_job` end to end: a full demo-mode run, missing-job and missing-file failure handling, classification/narrative failure fallbacks, uploaded-file cleanup, and the idempotency guard against task redelivery. |
+| `tests/test_api.py` | Every route, including health-check degraded states (DB, Redis, and worker liveness independently), the upload size limit, and not-found/not-ready branches. |
 | `tests/test_database.py` | SQLAlchemy model creation and relationships. |
-| `tests/test_exceptions.py` | The custom `AppException` handler. |
+| `tests/test_migrations.py` | A full `alembic upgrade head` / `downgrade base` / `upgrade head` round trip against a throwaway SQLite database. |
 
 ## Why the tests mock the LLM client, not the pipeline
 

@@ -91,7 +91,7 @@ See [`book/src/architecture.md`](book/src/architecture.md) for a deeper walkthro
 ├── alembic/            # DB migrations configuration & version files
 ├── app/
 │   ├── api/            # API router & route definitions
-│   ├── core/           # App configuration, custom exceptions, & logger setup
+│   ├── core/           # App configuration & logger setup
 │   ├── db/             # DB connections & models (Job, Transaction, JobSummary)
 │   ├── pipeline/       # Cleaning, anomaly detection & classification/narrative connectors
 │   ├── schemas/        # Pydantic schema validation models

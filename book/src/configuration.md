@@ -10,6 +10,8 @@ needed.
 | `REDIS_URL` | Yes | Redis connection string (Celery broker + backend) | `redis://redis:6379/0` |
 | `GEMINI_API_KEY` | No | Google Gemini API key. Omit to run in [demo mode](./demo_mode.md). | `AIzaSy...` |
 | `UPLOAD_DIR` | No (default `./uploads`) | Where uploaded CSVs are written before processing | `/app/uploads` |
+| `MAX_UPLOAD_SIZE_MB` | No (default `25`) | Rejects uploads larger than this many megabytes | `50` |
+| `LOG_LEVEL` | No (default `INFO`) | Python logging level | `DEBUG` |
 
 ## Docker Compose services
 

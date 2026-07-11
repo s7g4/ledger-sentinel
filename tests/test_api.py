@@ -1,21 +1,34 @@
 import io
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 from app.db.models import Job, JobSummary, Transaction
 
 
+def _mock_worker_inspect(alive: bool) -> MagicMock:
+    mock_inspect = MagicMock()
+    mock_inspect.ping.return_value = {"worker@host": {"ok": "pong"}} if alive else None
+    return mock_inspect
+
+
 def test_health_check(client):
-    with patch("redis.Redis.ping", return_value=True):
+    with (
+        patch("redis.Redis.ping", return_value=True),
+        patch("app.api.routes.celery_app.control.inspect", return_value=_mock_worker_inspect(True)),
+    ):
         response = client.get("/health")
         assert response.status_code == 200
         data = response.json()
         assert data["status"] == "ok"
         assert data["db"] is True
         assert data["redis"] is True
+        assert data["worker"] is True
 
 
 def test_health_check_reports_degraded_when_redis_down(client):
-    with patch("redis.Redis.ping", side_effect=ConnectionError("refused")):
+    with (
+        patch("redis.Redis.ping", side_effect=ConnectionError("refused")),
+        patch("app.api.routes.celery_app.control.inspect", return_value=_mock_worker_inspect(True)),
+    ):
         response = client.get("/health")
         assert response.status_code == 200
         data = response.json()
@@ -28,6 +41,7 @@ def test_health_check_reports_degraded_when_db_down(client):
     with (
         patch("redis.Redis.ping", return_value=True),
         patch("app.api.routes.SessionLocal", side_effect=RuntimeError("db unreachable")),
+        patch("app.api.routes.celery_app.control.inspect", return_value=_mock_worker_inspect(True)),
     ):
         response = client.get("/health")
         assert response.status_code == 200
@@ -35,6 +49,22 @@ def test_health_check_reports_degraded_when_db_down(client):
         assert data["status"] == "degraded"
         assert data["db"] is False
         assert data["redis"] is True
+
+
+def test_health_check_reports_degraded_when_worker_down(client):
+    with (
+        patch("redis.Redis.ping", return_value=True),
+        patch(
+            "app.api.routes.celery_app.control.inspect", return_value=_mock_worker_inspect(False)
+        ),
+    ):
+        response = client.get("/health")
+        assert response.status_code == 200
+        data = response.json()
+        assert data["status"] == "degraded"
+        assert data["db"] is True
+        assert data["redis"] is True
+        assert data["worker"] is False
 
 
 def test_get_results_not_found(client):
@@ -59,6 +89,21 @@ def test_upload_invalid_file_type(client):
     response = client.post("/jobs/upload", files=files)
     assert response.status_code == 400
     assert response.json()["detail"] == "Only CSV files are accepted"
+
+
+def test_upload_rejects_file_over_size_limit(client, tmp_path):
+    with (
+        patch("app.api.routes.settings.MAX_UPLOAD_SIZE_MB", 0),
+        patch("app.api.routes.UPLOAD_DIR", str(tmp_path)),
+    ):
+        oversized = b"txn_id,amount\n" + b"1,100\n" * 10_000
+        files = {"file": ("big.csv", io.BytesIO(oversized), "text/csv")}
+        response = client.post("/jobs/upload", files=files)
+
+    assert response.status_code == 413
+    assert "upload limit" in response.json()["detail"]
+    # The partial file must not be left behind on disk.
+    assert list(tmp_path.iterdir()) == []
 
 
 def test_upload_valid_csv(client, db_session, mock_celery_delay):

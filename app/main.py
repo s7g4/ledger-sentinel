@@ -3,7 +3,6 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from app.api.routes import router
-from app.core.exceptions import AppException, app_exception_handler
 from app.core.logging import setup_logging
 
 setup_logging()
@@ -25,5 +24,4 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-app.add_exception_handler(AppException, app_exception_handler)
 app.include_router(router)

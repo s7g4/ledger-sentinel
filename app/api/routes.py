@@ -1,5 +1,4 @@
 import os
-import shutil
 import uuid
 
 import redis as redis_lib
@@ -20,6 +19,7 @@ from app.schemas.responses import (
     SummaryFull,
     TransactionOut,
 )
+from app.tasks.celery_app import celery_app
 from app.tasks.worker import process_csv_job
 
 logger = structlog.get_logger()
@@ -30,6 +30,8 @@ router = APIRouter()
 # In docker-compose this maps to a named volume; locally it's relative to CWD.
 UPLOAD_DIR = settings.UPLOAD_DIR
 os.makedirs(UPLOAD_DIR, exist_ok=True)
+
+_UPLOAD_CHUNK_SIZE = 1024 * 1024  # 1 MB
 
 
 def _txn_out(t: Transaction) -> TransactionOut:
@@ -50,14 +52,28 @@ def _txn_out(t: Transaction) -> TransactionOut:
 
 
 @router.post("/jobs/upload", status_code=202, response_model=JobUploadResponse)
-async def upload_csv(file: UploadFile = File(...)):  # noqa: B008
+def upload_csv(file: UploadFile = File(...)):  # noqa: B008
     if not file.filename or not file.filename.endswith(".csv"):
         raise HTTPException(status_code=400, detail="Only CSV files are accepted")
 
     job_id = str(uuid.uuid4())
     dest = os.path.join(UPLOAD_DIR, f"{job_id}.csv")
-    with open(dest, "wb") as fh:
-        shutil.copyfileobj(file.file, fh)
+    max_bytes = settings.MAX_UPLOAD_SIZE_MB * 1024 * 1024
+
+    written = 0
+    try:
+        with open(dest, "wb") as fh:
+            while chunk := file.file.read(_UPLOAD_CHUNK_SIZE):
+                written += len(chunk)
+                if written > max_bytes:
+                    raise HTTPException(
+                        status_code=413,
+                        detail=f"File exceeds the {settings.MAX_UPLOAD_SIZE_MB}MB upload limit",
+                    )
+                fh.write(chunk)
+    except HTTPException:
+        os.remove(dest)
+        raise
 
     with SessionLocal() as db:
         db.add(Job(id=job_id, filename=file.filename))
@@ -143,6 +159,7 @@ def list_jobs(status: str | None = Query(default=None)):
 def health_check():
     db_ok = False
     redis_ok = False
+    worker_ok = False
 
     try:
         with SessionLocal() as db:
@@ -158,6 +175,19 @@ def health_check():
     except Exception:
         pass
 
+    try:
+        # Short, bounded timeout: this is a liveness probe, not a guarantee
+        # every worker replied. An empty/None result means no worker
+        # answered in time, which is exactly the "dead fleet" case we want
+        # /health to surface instead of silently reporting "ok".
+        pings = celery_app.control.inspect(timeout=0.5).ping()
+        worker_ok = bool(pings)
+    except Exception:
+        pass
+
     return HealthResponse(
-        status="ok" if (db_ok and redis_ok) else "degraded", db=db_ok, redis=redis_ok
+        status="ok" if (db_ok and redis_ok and worker_ok) else "degraded",
+        db=db_ok,
+        redis=redis_ok,
+        worker=worker_ok,
     )

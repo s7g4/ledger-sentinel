@@ -61,3 +61,4 @@ class HealthResponse(BaseModel):
     status: str
     db: bool
     redis: bool
+    worker: bool

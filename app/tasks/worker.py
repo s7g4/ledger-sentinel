@@ -1,3 +1,4 @@
+import os
 from datetime import UTC, datetime
 
 import pandas as pd
@@ -25,6 +26,13 @@ def process_csv_job(self, job_id: str, filepath: str):
             job = db.query(Job).filter(Job.id == job_id).first()
             if not job:
                 logger.error("job_not_found", job_id=job_id)
+                return
+            if job.status == "completed":
+                # Guards against Celery redelivering this task (e.g. a worker
+                # killed after the commit but before the broker ack): without
+                # this, a redelivery would reprocess the file and insert a
+                # second full set of Transaction rows for the same job.
+                logger.warning("job_already_completed_skip_reprocess", job_id=job_id)
                 return
             job.status = "processing"
             db.commit()
@@ -139,3 +147,9 @@ def process_csv_job(self, job_id: str, filepath: str):
             except Exception as commit_exc:
                 logger.exception("failed_to_mark_job_as_failed", job_id=job_id, exc=commit_exc)
             raise
+
+        finally:
+            # Uploaded CSVs are only needed for the duration of this task;
+            # leaving them on disk indefinitely grows storage unbounded.
+            if os.path.exists(filepath):
+                os.remove(filepath)
