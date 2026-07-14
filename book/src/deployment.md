@@ -24,6 +24,11 @@ real deployment, a few things change.
   service/process with its own replica count.
 - **Set a real `GEMINI_API_KEY`** as a secret, not a plain environment
   variable, if your platform distinguishes the two.
+- **Set `API_KEY`.** It's unset (open) by default to keep the zero-config
+  demo experience; a real deployment should set it before going live. See
+  [Authentication](./configuration.md#authentication) and
+  [`SECURITY.md`](https://github.com/s7g4/ledger-sentinel/blob/main/SECURITY.md)
+  for what this single-shared-key scheme does and doesn't cover.
 
 ## Where this fits on common platforms
 
@@ -39,8 +44,9 @@ plus a managed Postgres/Redis add-on:
 - **Fly.io**: deploy the API and worker as separate `fly.toml` apps (or
   processes within one app), with a Fly Postgres and Upstash Redis instance.
 
-None of these require code changes beyond the checklist above. The app
-only knows about `DATABASE_URL`, `REDIS_URL`, and `GEMINI_API_KEY`.
+None of these require code changes beyond the checklist above. Every
+platform-specific difference is expressed through the environment variables
+in [Configuration](./configuration.md), not through code.
 
 ## Running without Gemini in production
 

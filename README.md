@@ -80,8 +80,9 @@ See [`book/src/architecture.md`](book/src/architecture.md) for a deeper walkthro
   - Narrative generation providing overall spend summaries and risk assessments.
 - **Dockerized Environment**: Fully containerized setup including FastAPI backend, Celery worker, Redis queue, PostgreSQL database, and Flower monitoring dashboard.
 - **Alembic Database Migrations**: Proper database schema version control.
+- **Optional API-key auth**: unset by default to keep the zero-config demo experience; set `API_KEY` to require it on every job-related route. See [Configuration](book/src/configuration.md).
 - **99% test coverage**: pipeline, worker, API, and error-handling paths are all covered. See [Testing](book/src/testing.md).
-- **Linter & Type Checking**: Integrated pre-commit hooks using Ruff and MyPy.
+- **Linter, Type Checking & Dependency Auditing**: Ruff, MyPy, and `pip-audit` all run in CI and via pre-commit hooks.
 
 ---
 
@@ -118,8 +119,9 @@ The application is configured using environment variables. Copy `.env.example` t
 | `DATABASE_URL`   | Yes      | PostgreSQL connection URL | `postgresql://postgres:postgres@db:5432/ledger_sentinel` |
 | `REDIS_URL`      | Yes      | Redis connection URL      | `redis://redis:6379/0`                           |
 | `GEMINI_API_KEY` | No       | Google Gemini API key. Omit to run in [demo mode](book/src/demo_mode.md). | `AIzaSy...` |
+| `API_KEY`        | No       | Requires this value as the `X-API-Key` header on job-related routes. Unset keeps the API open. | `a-long-random-secret` |
 
-> Get a Gemini API key from [Google AI Studio](https://aistudio.google.com/app/apikey), or leave it blank to try the full pipeline with zero setup.
+> Get a Gemini API key from [Google AI Studio](https://aistudio.google.com/app/apikey), or leave it blank to try the full pipeline with zero setup. See [Configuration](book/src/configuration.md) for the full list of settings, including auth.
 
 ---
 
@@ -206,6 +208,7 @@ make test-cov      # Runs Pytest with a coverage report
 make lint          # Checks for linting errors using Ruff
 make format-check  # Validates code style
 make type-check    # Runs MyPy static type analysis
+make audit         # Checks dependencies for known vulnerabilities
 ```
 
 See [Testing](book/src/testing.md) for what each test file covers and why.

@@ -17,16 +17,20 @@ branch receives fixes.
 This is a single-tenant demo/portfolio project, not a hardened multi-user
 service. In particular:
 
-- **No authentication or authorization.** Every endpoint is open. `GET /jobs`
-  returns all jobs, and any client that knows or discovers a `job_id` can
-  read that job's transactions via `GET /jobs/{id}/results`. Do not deploy
-  this publicly with real financial data belonging to more than one person
-  without adding an auth layer first.
+- **Authentication is opt-in and off by default.** Setting `API_KEY`
+  requires clients to send it as the `X-API-Key` header on every job-related
+  route; leaving it unset (the default) keeps the API open, matching this
+  project's zero-config demo scope. Set `API_KEY` before exposing this
+  publicly with real data belonging to more than one person. The default is
+  convenience for local trial, not a production posture.
+- It's a single shared key, not per-user accounts: anyone holding the key
+  can see every job. That's sufficient for a single operator or small trusted
+  team, not for multi-tenant isolation.
 - Uploads are capped by `MAX_UPLOAD_SIZE_MB` (default 25MB) but there is no
   rate limiting on any endpoint.
 
 These are documented, intentional gaps for the project's current scope
 (see [Deployment](https://s7g4.github.io/ledger-sentinel/deployment.html) in the docs), not
 oversights to be silently patched around. Automated dependency scanning
-(Dependabot) is enabled to catch known-vulnerable dependencies as they're
-disclosed upstream.
+(Dependabot, plus a `pip-audit` check in CI) catches known-vulnerable
+dependencies as they're disclosed upstream.

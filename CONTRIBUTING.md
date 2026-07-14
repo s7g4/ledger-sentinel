@@ -18,9 +18,10 @@ make lint            # ruff check
 make format-check    # ruff format --check
 make type-check       # mypy
 make test             # pytest
+make audit            # pip-audit against requirements.txt/requirements-dev.txt
 ```
 
-All four run in CI on every push and pull request, along with a Docker
+All five run in CI on every push and pull request, along with a Docker
 build check.
 
 ## Full guide

@@ -3,9 +3,10 @@ import uuid
 
 import redis as redis_lib
 import structlog
-from fastapi import APIRouter, File, HTTPException, Query, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from sqlalchemy import text
 
+from app.core.auth import require_api_key
 from app.core.config import settings
 from app.db.database import SessionLocal
 from app.db.models import Job, JobSummary, Transaction
@@ -51,7 +52,12 @@ def _txn_out(t: Transaction) -> TransactionOut:
     )
 
 
-@router.post("/jobs/upload", status_code=202, response_model=JobUploadResponse)
+@router.post(
+    "/jobs/upload",
+    status_code=202,
+    response_model=JobUploadResponse,
+    dependencies=[Depends(require_api_key)],
+)
 def upload_csv(file: UploadFile = File(...)):  # noqa: B008
     if not file.filename or not file.filename.endswith(".csv"):
         raise HTTPException(status_code=400, detail="Only CSV files are accepted")
@@ -84,7 +90,11 @@ def upload_csv(file: UploadFile = File(...)):  # noqa: B008
     return JobUploadResponse(job_id=job_id)
 
 
-@router.get("/jobs/{job_id}/status", response_model=JobStatusResponse)
+@router.get(
+    "/jobs/{job_id}/status",
+    response_model=JobStatusResponse,
+    dependencies=[Depends(require_api_key)],
+)
 def get_status(job_id: str):
     with SessionLocal() as db:
         job = db.query(Job).filter(Job.id == job_id).first()
@@ -103,7 +113,7 @@ def get_status(job_id: str):
         return resp
 
 
-@router.get("/jobs/{job_id}/results")
+@router.get("/jobs/{job_id}/results", dependencies=[Depends(require_api_key)])
 def get_results(job_id: str):
     with SessionLocal() as db:
         job = db.query(Job).filter(Job.id == job_id).first()
@@ -137,7 +147,7 @@ def get_results(job_id: str):
         )
 
 
-@router.get("/jobs", response_model=list[JobListItem])
+@router.get("/jobs", response_model=list[JobListItem], dependencies=[Depends(require_api_key)])
 def list_jobs(status: str | None = Query(default=None)):
     with SessionLocal() as db:
         q = db.query(Job)

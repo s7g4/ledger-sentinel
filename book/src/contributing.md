@@ -18,9 +18,10 @@ make lint            # ruff check
 make format-check    # ruff format --check
 make type-check       # mypy
 make test             # pytest
+make audit            # pip-audit against requirements.txt/requirements-dev.txt
 ```
 
-All four run in CI (`.github/workflows/ci.yml`) on every push and pull
+All five run in CI (`.github/workflows/ci.yml`) on every push and pull
 request, along with a Docker build check. `pre-commit` runs the same
 lint/format checks automatically on `git commit`.
 

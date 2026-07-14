@@ -1,4 +1,4 @@
-.PHONY: install run test lint format type-check docker clean help demo test-cov book book-serve
+.PHONY: install run test lint format type-check docker clean help demo test-cov book book-serve audit
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-20s\033[0m %s\n", $$1, $$2}'
@@ -35,6 +35,9 @@ format-check: ## Check formatting without changes
 
 type-check: ## Run type checker
 	mypy app/
+
+audit: ## Check dependencies for known vulnerabilities
+	pip-audit -r requirements.txt -r requirements-dev.txt
 
 docker: ## Build Docker image
 	docker compose build
