@@ -31,6 +31,5 @@ service. In particular:
 
 These are documented, intentional gaps for the project's current scope
 (see [Deployment](https://s7g4.github.io/ledger-sentinel/deployment.html) in the docs), not
-oversights to be silently patched around. Automated dependency scanning
-(Dependabot, plus a `pip-audit` check in CI) catches known-vulnerable
-dependencies as they're disclosed upstream.
+oversights to be silently patched around. `pip-audit` runs in CI on every
+push to catch known-vulnerable dependencies as they're disclosed upstream.
